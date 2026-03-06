@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - POLL_SECONDS=60
+      - DEFAULT_WINDOW_HOURS=720
+      - DB_PATH=/app/backend/data/gdelt_sentiment.duckdb
+      - CACHE_DIR=/app/backend/data/cache
+      - GDELT_SSL_VERIFY=1
+      - ARTICLE_SSL_VERIFY=1
+      - CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+    volumes:
+      - ./data:/app/backend/data

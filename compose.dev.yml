@@ -1,0 +1,44 @@
+services:
+  backend:
+    image: python:3.11-slim
+    working_dir: /app
+    ports:
+      - "8000:8000"
+    environment:
+      - POLL_SECONDS=60
+      - DEFAULT_WINDOW_HOURS=720
+      - GDELT_SSL_VERIFY=1
+      - ARTICLE_SSL_VERIFY=1
+      - DB_PATH=/app/backend/data/gdelt_sentiment.duckdb
+      - CACHE_DIR=/app/backend/data/cache
+      - CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+      - WATCHFILES_FORCE_POLLING=true
+    volumes:
+      - ./backend:/app/backend
+      - ./data:/app/backend/data
+      - pip-cache:/root/.cache/pip
+    command: >
+      sh -c "pip install -r backend/requirements.txt &&
+             python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app/frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_BACKEND_HTTP=http://backend:8000
+      - VITE_BACKEND_WS=ws://backend:8000
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+    volumes:
+      - ./frontend:/app/frontend
+      - node_modules:/app/frontend/node_modules
+    command: >
+      sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+
+volumes:
+  pip-cache:
+  node_modules:
